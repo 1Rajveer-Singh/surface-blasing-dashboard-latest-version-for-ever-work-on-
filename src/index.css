@@ -1,0 +1,39 @@
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Exo+2:wght@300;400;500;600;700;800&family=Rajdhani:wght@300;400;500;600;700&family=Audiowide&family=Syncopate:wght@400;700&display=swap');
+@import "tailwindcss";
+
+/* Gaming Font Classes */
+.font-orbitron { font-family: 'Orbitron', monospace; }
+.font-exo { font-family: 'Exo 2', sans-serif; }
+.font-rajdhani { font-family: 'Rajdhani', sans-serif; }
+.font-audiowide { font-family: 'Audiowide', cursive; }
+.font-syncopate { font-family: 'Syncopate', sans-serif; }
+
+/* Custom Gaming Animations */
+@keyframes cyber-pulse {
+  0%, 100% { 
+    box-shadow: 0 0 20px rgba(0, 255, 255, 0.3), 
+                0 0 40px rgba(0, 255, 255, 0.2), 
+                0 0 60px rgba(0, 255, 255, 0.1); 
+  }
+  50% { 
+    box-shadow: 0 0 30px rgba(0, 255, 255, 0.5), 
+                0 0 60px rgba(0, 255, 255, 0.3), 
+                0 0 90px rgba(0, 255, 255, 0.2); 
+  }
+}
+
+@keyframes neon-flicker {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.8; }
+}
+
+@keyframes matrix-rain {
+  0% { transform: translateY(-100vh); opacity: 0; }
+  10% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { transform: translateY(100vh); opacity: 0; }
+}
+
+.cyber-pulse { animation: cyber-pulse 2s ease-in-out infinite; }
+.neon-flicker { animation: neon-flicker 1.5s ease-in-out infinite; }
+.matrix-rain { animation: matrix-rain 4s linear infinite; }
