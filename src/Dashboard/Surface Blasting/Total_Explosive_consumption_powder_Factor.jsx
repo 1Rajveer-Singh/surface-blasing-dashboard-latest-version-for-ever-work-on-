@@ -1,9 +1,16 @@
-import React, { useState, useMemo, useRef } from 'react';
-import { ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-import { Calendar, Download, Moon, Sun, Menu, X, BarChart3, TrendingUp, Calculator } from 'lucide-react';
+import React, { useState, useMemo, useRef, useCallback, useEffect } from 'react';
+import { ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, AreaChart, Area, BarChart, ScatterChart, Scatter } from 'recharts';
+import { Calendar, Download, Moon, Sun, Menu, X, BarChart3, TrendingUp, Calculator, Brain, Zap, Target, AlertTriangle, CheckCircle, Activity, Lightbulb, Search, MessageSquare, DollarSign, Layers, Factory } from 'lucide-react';
+import { UnifiedHeader, AIInsightsPanel, KPICard, designSystem, AIService, exportUtilities } from './UnifiedDesignSystem';
 
 const BlastAnalyticsDashboard = ({ filteredData, DarkMode = false }) => {
   const isDark = (!DarkMode);
+  const sampleData = filteredData || [];
+  
+  // Chart reference for export functionality
+  const chartRef = useRef(null);
+  
+  // State management
   const [timeMode, setTimeMode] = useState('Daily');
   const [startDate, setStartDate] = useState('2023-01-01');
   const [endDate, setEndDate] = useState('2023-12-31');
@@ -14,7 +21,18 @@ const BlastAnalyticsDashboard = ({ filteredData, DarkMode = false }) => {
   const [pfOption, setPfOption] = useState('Actual_PF');
   const [isExportOpen, setIsExportOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const chartRef = useRef(null);
+  const [chartType, setChartType] = useState('composed');
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
+
+  // AI related states
+  const [showAIInsights, setShowAIInsights] = useState(false);
+  const [aiAnalysisMode, setAiAnalysisMode] = useState('explosive_optimization');
+  const [isAIProcessing, setIsAIProcessing] = useState(false);
+  const [aiService] = useState(() => new AIService());
+  const [aiResults, setAiResults] = useState(null);
+  const [aiError, setAiError] = useState(null);
+  const [aiConfidence, setAiConfidence] = useState(0);
 
   // Use filteredData directly and add data validation
   const rawData = Array.isArray(filteredData) && filteredData.length > 0 ? filteredData : [];
@@ -48,8 +66,8 @@ const BlastAnalyticsDashboard = ({ filteredData, DarkMode = false }) => {
       const actual_pf = item.actual_pf_ton_kg || 0;
       const theoretical_pf = item.theoretical_pf_ton_kg || 0;
       
-      // Parse date to extract year
-      const blastDate = parseBlastDate(item.blastdate);
+      // Parse date to extract year - handle both blastdate and date fields
+      const blastDate = parseBlastDate(item.blastdate || item.date);
       const year = blastDate ? blastDate.getFullYear() : 2023;
       
       return {

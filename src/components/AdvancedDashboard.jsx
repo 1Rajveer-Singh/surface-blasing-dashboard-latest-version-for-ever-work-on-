@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { AdvancedHeader } from './AdvancedHeader';
-import { AdvancedSidebar } from './AdvancedSidebar';
-import { AdvancedKPI } from './AdvancedKPI';
-import { AdvancedCharts } from './AdvancedCharts';
-import { supabaseService } from '../services/supabaseService';
+import { AdvancedHeader } from './AdvancedHeader.jsx';
+import { AdvancedSidebar } from './AdvancedSidebar.jsx';
+import { AdvancedKPI } from './AdvancedKPI.jsx';
+import { AdvancedCharts } from './AdvancedCharts.jsx';
+import { localDataService } from '../services/localDataService';
+
 
 export const AdvancedDashboard = () => {
   const [darkMode, setDarkMode] = useState(() => {
@@ -35,14 +36,14 @@ export const AdvancedDashboard = () => {
     }
   }, [darkMode]);
 
-  // Initialize Supabase connection and fetch data
+  // Initialize local data service connection and fetch data
   useEffect(() => {
     const initializeDashboard = async () => {
       try {
         setConnectionStatus('connecting');
         
-        // Initialize Supabase service
-        await supabaseService.initialize();
+        // Initialize local data service
+        await localDataService.initialize();
         setConnectionStatus('connected');
 
         // Fetch initial dashboard data
@@ -52,10 +53,10 @@ export const AdvancedDashboard = () => {
           safetyData,
           operationsData
         ] = await Promise.all([
-          supabaseService.getEquipmentStatus(),
-          supabaseService.getProductionData(),
-          supabaseService.getSafetyData(),
-          supabaseService.getOperationsData()
+          localDataService.getEquipmentStatus(),
+          localDataService.getProductionData(),
+          localDataService.getSafetyData(),
+          localDataService.getOperationsData()
         ]);
 
         setDashboardData({
@@ -69,7 +70,7 @@ export const AdvancedDashboard = () => {
         setLoading(false);
 
         // Set up real-time subscriptions
-        const unsubscribeEquipment = supabaseService.subscribeToEquipmentUpdates((data) => {
+        const unsubscribeEquipment = localDataService.subscribeToEquipmentUpdates((data) => {
           setDashboardData(prev => ({
             ...prev,
             equipment: data,
@@ -77,7 +78,7 @@ export const AdvancedDashboard = () => {
           }));
         });
 
-        const unsubscribeProduction = supabaseService.subscribeToProductionUpdates((data) => {
+        const unsubscribeProduction = localDataService.subscribeToProductionUpdates((data) => {
           setDashboardData(prev => ({
             ...prev,
             production: data,
@@ -163,7 +164,7 @@ export const AdvancedDashboard = () => {
             Initializing Dashboard
           </h2>
           <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-            Connecting to Supabase and loading real-time data...
+            Connecting to local data and loading real-time information...
           </p>
           <div className="mt-4 flex items-center justify-center space-x-2">
             <div className={`w-2 h-2 rounded-full ${
@@ -226,7 +227,7 @@ export const AdvancedDashboard = () => {
                         Connection Error
                       </p>
                       <p className={`text-sm ${darkMode ? 'text-red-300' : 'text-red-500'}`}>
-                        Unable to connect to Supabase. Some features may be limited.
+                        Unable to connect to data source. Some features may be limited.
                       </p>
                     </div>
                     <button 
@@ -351,6 +352,122 @@ export const AdvancedDashboard = () => {
                       data={dashboardData}
                       focusMode="equipment"
                     />
+                  </motion.div>
+                )}
+
+                {currentView === 'analytics' && (
+                  <motion.div
+                    key="analytics"
+                    initial={{ opacity: 0, x: 20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -20 }}
+                    transition={{ duration: 0.3 }}
+                    className="space-y-6"
+                  >
+                    <motion.div 
+                      className={`${darkMode ? 'bg-gray-800' : 'bg-white'} rounded-xl p-6 shadow-lg`}
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                    >
+                      <h2 className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'} mb-4`}>
+                        Advanced Analytics
+                      </h2>
+                      <p className={`${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
+                        Comprehensive data analysis and performance insights
+                      </p>
+                    </motion.div>
+                    
+                    <AdvancedCharts 
+                      darkMode={darkMode}
+                      data={dashboardData}
+                      focusMode="analytics"
+                    />
+                  </motion.div>
+                )}
+
+                {currentView === 'operations' && (
+                  <motion.div
+                    key="operations"
+                    initial={{ opacity: 0, x: 20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -20 }}
+                    transition={{ duration: 0.3 }}
+                    className="space-y-6"
+                  >
+                    <motion.div 
+                      className={`${darkMode ? 'bg-gray-800' : 'bg-white'} rounded-xl p-6 shadow-lg`}
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                    >
+                      <h2 className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'} mb-4`}>
+                        Operations Management
+                      </h2>
+                      <p className={`${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
+                        Real-time operations monitoring and control
+                      </p>
+                    </motion.div>
+                    
+                    <AdvancedCharts 
+                      darkMode={darkMode}
+                      data={dashboardData}
+                      focusMode="operations"
+                    />
+                  </motion.div>
+                )}
+
+                {currentView === 'settings' && (
+                  <motion.div
+                    key="settings"
+                    initial={{ opacity: 0, x: 20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -20 }}
+                    transition={{ duration: 0.3 }}
+                    className="space-y-6"
+                  >
+                    <motion.div 
+                      className={`${darkMode ? 'bg-gray-800' : 'bg-white'} rounded-xl p-6 shadow-lg`}
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                    >
+                      <h2 className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'} mb-4`}>
+                        System Settings
+                      </h2>
+                      <p className={`${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
+                        Configure system preferences and user settings
+                      </p>
+                    </motion.div>
+                    
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                      {[
+                        { title: 'User Preferences', icon: 'fas fa-user-cog', color: 'blue' },
+                        { title: 'System Configuration', icon: 'fas fa-cogs', color: 'purple' },
+                        { title: 'Data Management', icon: 'fas fa-database', color: 'green' },
+                        { title: 'Security Settings', icon: 'fas fa-shield-alt', color: 'red' }
+                      ].map((setting, index) => (
+                        <motion.div
+                          key={index}
+                          initial={{ opacity: 0, y: 20 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ delay: index * 0.1 }}
+                          className={`${darkMode ? 'bg-gray-800' : 'bg-white'} rounded-xl p-6 shadow-lg hover:shadow-xl transition-all cursor-pointer`}
+                          whileHover={{ scale: 1.02, y: -2 }}
+                        >
+                          <div className="flex items-center space-x-4">
+                            <div className={`w-12 h-12 bg-${setting.color}-100 dark:bg-${setting.color}-900 rounded-lg flex items-center justify-center`}>
+                              <i className={`${setting.icon} text-${setting.color}-600 dark:text-${setting.color}-400 text-xl`}></i>
+                            </div>
+                            <div>
+                              <h3 className={`font-semibold ${darkMode ? 'text-white' : 'text-gray-900'}`}>
+                                {setting.title}
+                              </h3>
+                              <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
+                                Configure {setting.title.toLowerCase()}
+                              </p>
+                            </div>
+                          </div>
+                        </motion.div>
+                      ))}
+                    </div>
                   </motion.div>
                 )}
 

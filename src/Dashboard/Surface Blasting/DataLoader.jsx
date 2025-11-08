@@ -88,6 +88,43 @@ const DataFilter = () => {
     };
   }, []);
 
+  // Helper function to normalize data fields
+  const normalizeDataFields = (data) => {
+    return data.map((obj, index) => {
+      const normalizedFields = {
+        blastcode: obj.blastcode || index + 1,
+        minename: obj.minename || 'Unknown Mine',
+        pitname: obj.pitname || 'Unknown Pit',
+        zonename: obj.zonename || 'Unknown Zone',
+        benchname: obj.benchname || 'Unknown Bench',
+        rock_name: obj.rock_name || 'Unknown Rock',
+        blastdate: obj.blastdate || new Date().toLocaleDateString('en-GB').replace(/\//g, '-'),
+        date: obj.blastdate || obj.date || new Date().toLocaleDateString('en-GB').replace(/\//g, '-'), // Map blastdate to date for component compatibility
+        flyrock: obj.flyrock !== null ? obj.flyrock : 0,
+        air_blast: obj.air_blast !== null ? obj.air_blast : 0,
+        ppv: obj.ppv !== null ? obj.ppv : 0,
+        // Cost fields mapping
+        drilling_cost: obj.drilling_cost || obj.drillcostperm || 0,
+        manpower_cost: obj.manpower_cost || obj.man_power_cost || 0,
+        accessories_cost: obj.accessories_cost || obj.blast_accessoriesdelay_cost || 0,
+        explosive_cost: obj.explosive_cost || 0,
+        total_exp_cost: obj.total_exp_cost || 0,
+        // Production fields mapping
+        actual_production: obj.actual_production || 0,
+        planned_production: obj.planned_production || 0,
+        // Other required fields
+        hole_depth: obj.hole_depth || 0,
+        burden: obj.burden || 0,
+        spacing: obj.spacing || 0,
+        stemming: obj.stemming || 0,
+        powder_factor: obj.powder_factor || 0
+      };
+      
+      // Merge normalized fields with original data
+      return { ...normalizedFields, ...obj };
+    });
+  };
+
   // Effect to fetch data from API (runs only if no CSV is loaded)
   useEffect(() => {
     // If a CSV file is already loaded, do not fetch from API.
@@ -103,7 +140,8 @@ const DataFilter = () => {
         const res = await fetch(API_URL);
         const json = await res.json();
         if (Array.isArray(json?.data)) {
-          setRawData(json.data);
+          const normalizedData = normalizeDataFields(json.data);
+          setRawData(normalizedData);
         } else {
           console.warn('⚠️ Unexpected API structure:', json);
         }
@@ -117,7 +155,8 @@ const DataFilter = () => {
           { minename: 'Mine C', pitname: 'Pit 3', zonename: 'Zone 1', benchname: 'Bench 3', rock_name: 'Shale' },
           { minename: 'Mine B', pitname: 'Pit 2', zonename: 'Zone 2', benchname: 'Bench 1', rock_name: 'Granite' },
         ];
-        setRawData(mockData);
+        const normalizedMockData = normalizeDataFields(mockData);
+        setRawData(normalizedMockData);
       } finally {
         setLoading(false);
       }
@@ -183,16 +222,34 @@ const DataFilter = () => {
             benchname: obj.benchname || 'Unknown Bench',
             rock_name: obj.rock_name || 'Unknown Rock',
             blastdate: obj.blastdate || new Date().toLocaleDateString('en-GB').replace(/\//g, '-'),
+            date: obj.blastdate || new Date().toLocaleDateString('en-GB').replace(/\//g, '-'), // Map blastdate to date for component compatibility
             flyrock: obj.flyrock !== null ? obj.flyrock : 0,
             air_blast: obj.air_blast !== null ? obj.air_blast : 0,
-            ppv: obj.ppv !== null ? obj.ppv : 0
+            ppv: obj.ppv !== null ? obj.ppv : 0,
+            // Cost fields mapping
+            drilling_cost: obj.drilling_cost || obj.drillcostperm || 0,
+            manpower_cost: obj.manpower_cost || obj.man_power_cost || 0,
+            accessories_cost: obj.accessories_cost || obj.blast_accessoriesdelay_cost || 0,
+            explosive_cost: obj.explosive_cost || 0,
+            total_exp_cost: obj.total_exp_cost || 0,
+            // Production fields mapping
+            actual_production: obj.actual_production || 0,
+            planned_production: obj.planned_production || 0,
+            // Other required fields
+            hole_depth: obj.hole_depth || 0,
+            burden: obj.burden || 0,
+            spacing: obj.spacing || 0,
+            stemming: obj.stemming || 0,
+            powder_factor: obj.powder_factor || 0
           };
           
           // Merge required fields with processed data
-          return { ...requiredFields, ...obj };
+          return obj; // Return the processed object for normalization by helper function
         });
         
-        setRawData(data); // Set CSV data as the raw data
+        // Apply field normalization using helper function
+        const normalizedData = normalizeDataFields(data);
+        setRawData(normalizedData); // Set CSV data as the raw data
         
         // Show success notification with data structure info
         showNotification(`✅ CSV uploaded successfully! Loaded ${data.length} records from ${csvFile.name}. Data normalized for KPI compatibility. CSV data now has priority over API data.`, 6000);
@@ -817,16 +874,40 @@ const DataFilter = () => {
             </div>
           </div>
         </div>
-      <KPI1 filteredData={filteredData} DarkMode={lightMode} />
-      <KPI2 filteredData={filteredData} DarkMode={lightMode} />
-      <KPI3 filteredData={filteredData} DarkMode={lightMode} />
-      <KPI4 filteredData={filteredData} DarkMode={lightMode} />
-      <KPI5 filteredData={filteredData} DarkMode={lightMode} />
-      <KPI6 filteredData={filteredData} DarkMode={lightMode} />
-      <KPI7 filteredData={filteredData} DarkMode={lightMode} />
-      <KPI8 filteredData={filteredData} DarkMode={lightMode} />
-      <KPI9 filteredData={filteredData} DarkMode={lightMode} />
-      <KPI10 filteredData={filteredData} DarkMode={lightMode} />
+      
+      {/* KPI Dashboard Grid Layout - 2 components per row */}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 lg:gap-8 mt-8">
+        <div className="w-full">
+          <KPI1 filteredData={filteredData} DarkMode={lightMode} />
+        </div>
+        <div className="w-full">
+          <KPI2 filteredData={filteredData} DarkMode={lightMode} />
+        </div>
+        <div className="w-full">
+          <KPI3 filteredData={filteredData} DarkMode={lightMode} />
+        </div>
+        <div className="w-full">
+          <KPI4 filteredData={filteredData} DarkMode={lightMode} />
+        </div>
+        <div className="w-full">
+          <KPI5 filteredData={filteredData} DarkMode={lightMode} />
+        </div>
+        <div className="w-full">
+          <KPI6 filteredData={filteredData} DarkMode={lightMode} />
+        </div>
+        <div className="w-full">
+          <KPI7 filteredData={filteredData} DarkMode={lightMode} />
+        </div>
+        <div className="w-full">
+          <KPI8 filteredData={filteredData} DarkMode={lightMode} />
+        </div>
+        <div className="w-full">
+          <KPI9 filteredData={filteredData} DarkMode={lightMode} />
+        </div>
+        <div className="w-full">
+          <KPI10 filteredData={filteredData} DarkMode={lightMode} />
+        </div>
+      </div>
     </div>
     </div>
   );

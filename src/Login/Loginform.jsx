@@ -1,16 +1,20 @@
 import React, { useState } from 'react';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 
 const CyberpunkLoginForm = () => {
-  const [isLogin, setIsLogin] = useState(true);
   const [formData, setFormData] = useState({
     email: '',
     password: '',
-    confirmPassword: '',
     rememberMe: false
   });
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  
+  const navigate = useNavigate();
+  const location = useLocation();
+  
+  // Get the path user was trying to access before login
+  const from = location.state?.from?.pathname || '/';
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -20,24 +24,35 @@ const CyberpunkLoginForm = () => {
     }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    console.log('Form Data:', formData);
-    alert(`${isLogin ? 'Login' : 'Registration'} Complete! Check console for data.`);
+    setIsLoading(true);
+    
+    try {
+      // Simulate API call
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      
+      // Basic validation
+      if (!formData.email || !formData.password) {
+        alert('Please fill in all fields');
+        return;
+      }
+      
+      // Set authentication status
+      localStorage.setItem('isAuthenticated', 'true');
+      localStorage.setItem('userToken', 'demo-token-' + Date.now());
+      localStorage.setItem('userEmail', formData.email);
+      
+      // Navigate to the page user was trying to access or dashboard
+      navigate(from === '/auth/login' ? '/' : from, { replace: true });
+      
+    } catch (error) {
+      console.error('Login error:', error);
+      alert('Login failed. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
   };
-
-  const toggleMode = () => {
-    setIsLogin(!isLogin);
-    setFormData({
-      email: '',
-      password: '',
-      confirmPassword: '',
-      rememberMe: false
-    });
-  };
-
-  const toggleMobileMenu = () => {
-    setIsMobileMenuOpen(!isMobileMenuOpen);
   };
 
   const neonColors = {

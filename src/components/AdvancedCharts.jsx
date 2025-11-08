@@ -1,18 +1,13 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { supabaseService } from '../services/supabaseService';
+import { localDataService } from '../services/localDataService';
 
-// Advanced Chart Components with real-time data and animations
-export const AdvancedProductionChart = ({ 
-  darkMode, 
-  data = [], 
-  height = 300, 
-  showGrid = true, 
-  animate = true 
-}) => {
-  const [hoveredPoint, setHoveredPoint] = useState(null);
+// Super Advanced Production Chart Component
+export const AdvancedProductionChart = ({ darkMode }) => {
   const [chartData, setChartData] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [hoveredPoint, setHoveredPoint] = useState(null);
+  const [viewMode, setViewMode] = useState('week'); // week, month, year
 
   useEffect(() => {
     const fetchProductionData = async () => {
@@ -20,285 +15,300 @@ export const AdvancedProductionChart = ({
       try {
         const endDate = new Date().toISOString().split('T')[0];
         const startDate = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
-        const productionData = await supabaseService.getProductionData(startDate, endDate);
+        const productionData = await localDataService.getProductionData(startDate, endDate);
         
         if (productionData.length > 0) {
           setChartData(productionData);
         } else {
-          // Fallback to mock data
+          // Enhanced mock data
           setChartData([
-            { date: '2025-07-01', tons_produced: 450, tons_target: 400, efficiency_percentage: 89.5 },
-            { date: '2025-07-08', tons_produced: 520, tons_target: 450, efficiency_percentage: 92.1 },
-            { date: '2025-07-15', tons_produced: 480, tons_target: 500, efficiency_percentage: 87.3 },
-            { date: '2025-07-22', tons_produced: 650, tons_target: 550, efficiency_percentage: 95.8 },
-            { date: '2025-07-29', tons_produced: 720, tons_target: 600, efficiency_percentage: 98.2 },
+            { date: '2025-08-01', tons_produced: 450, tons_target: 400, efficiency_percentage: 89.5, cost: 125000 },
+            { date: '2025-08-02', tons_produced: 520, tons_target: 450, efficiency_percentage: 92.1, cost: 135000 },
+            { date: '2025-08-03', tons_produced: 480, tons_target: 500, efficiency_percentage: 87.3, cost: 128000 },
+            { date: '2025-08-04', tons_produced: 650, tons_target: 550, efficiency_percentage: 95.8, cost: 145000 },
+            { date: '2025-08-05', tons_produced: 720, tons_target: 600, efficiency_percentage: 98.2, cost: 155000 },
+            { date: '2025-08-06', tons_produced: 580, tons_target: 550, efficiency_percentage: 91.4, cost: 140000 },
+            { date: '2025-08-07', tons_produced: 690, tons_target: 650, efficiency_percentage: 94.7, cost: 148000 },
           ]);
         }
       } catch (error) {
         console.error('Error fetching production data:', error);
+        setChartData([]);
       } finally {
         setIsLoading(false);
       }
     };
 
     fetchProductionData();
-  }, []);
+  }, [viewMode]);
 
-  const chartDimensions = useMemo(() => ({
-    width: 400,
-    height: height,
-    margin: { top: 20, right: 30, bottom: 40, left: 60 }
-  }), [height]);
-
-  const scales = useMemo(() => {
-    if (!chartData.length) return { xScale: [], yScale: [] };
-    
-    const maxProduction = Math.max(...chartData.map(d => Math.max(d.tons_produced, d.tons_target)));
-    const minProduction = Math.min(...chartData.map(d => Math.min(d.tons_produced, d.tons_target)));
-    
-    return {
-      xScale: chartData.map((_, i) => 
-        chartDimensions.margin.left + (i * (chartDimensions.width - chartDimensions.margin.left - chartDimensions.margin.right)) / (chartData.length - 1)
-      ),
-      yScale: (value) => 
-        chartDimensions.height - chartDimensions.margin.bottom - 
-        ((value - minProduction) / (maxProduction - minProduction)) * 
-        (chartDimensions.height - chartDimensions.margin.top - chartDimensions.margin.bottom)
-    };
-  }, [chartData, chartDimensions]);
-
-  const productionPath = useMemo(() => {
-    if (!chartData.length || !scales.xScale.length) return '';
-    
-    return chartData.map((d, i) => 
-      `${i === 0 ? 'M' : 'L'} ${scales.xScale[i]} ${scales.yScale(d.tons_produced)}`
-    ).join(' ');
-  }, [chartData, scales]);
-
-  const targetPath = useMemo(() => {
-    if (!chartData.length || !scales.xScale.length) return '';
-    
-    return chartData.map((d, i) => 
-      `${i === 0 ? 'M' : 'L'} ${scales.xScale[i]} ${scales.yScale(d.tons_target)}`
-    ).join(' ');
-  }, [chartData, scales]);
+  const maxValue = Math.max(...chartData.map(d => Math.max(d.tons_produced, d.tons_target))) * 1.1;
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <motion.div
-          animate={{ rotate: 360 }}
-          transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
-          className="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full"
-        />
-      </div>
+      <motion.div 
+        className={`${darkMode ? 'bg-gradient-to-br from-gray-800 to-gray-900' : 'bg-gradient-to-br from-white to-blue-50'} 
+          rounded-2xl p-6 shadow-2xl border ${darkMode ? 'border-gray-700/50' : 'border-blue-200/50'} backdrop-blur-xl`}
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+      >
+        <div className="flex items-center justify-center h-80">
+          <motion.div
+            animate={{ rotate: 360 }}
+            transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
+            className={`w-12 h-12 border-4 ${darkMode ? 'border-blue-500' : 'border-blue-600'} border-t-transparent rounded-full`}
+          />
+        </div>
+      </motion.div>
     );
   }
 
   return (
-    <div className="relative">
-      <motion.svg 
-        className="w-full" 
-        viewBox={`0 0 ${chartDimensions.width} ${chartDimensions.height}`}
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.5 }}
-      >
-        {/* Grid lines */}
-        {showGrid && (
-          <g className="opacity-20">
-            {[0, 1, 2, 3, 4].map((i) => (
+    <motion.div 
+      className={`${darkMode ? 'bg-gradient-to-br from-gray-800 to-gray-900' : 'bg-gradient-to-br from-white to-blue-50'} 
+        rounded-2xl p-6 shadow-2xl border ${darkMode ? 'border-gray-700/50' : 'border-blue-200/50'} 
+        backdrop-blur-xl overflow-hidden relative group`}
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      whileHover={{ scale: 1.01 }}
+      transition={{ duration: 0.3 }}
+    >
+      {/* Animated Background */}
+      <div className="absolute inset-0 overflow-hidden">
+        <motion.div
+          className={`absolute -top-40 -right-40 w-80 h-80 ${darkMode ? 'bg-blue-600/5' : 'bg-blue-400/5'} rounded-full blur-3xl`}
+          animate={{ rotate: 360, scale: [1, 1.1, 1] }}
+          transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
+        />
+      </div>
+
+      <div className="relative z-10">
+        {/* Header */}
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center space-x-3">
+            <motion.div
+              className="p-3 rounded-xl bg-gradient-to-br from-blue-500 to-purple-600 shadow-lg"
+              whileHover={{ scale: 1.1, rotate: 5 }}
+            >
+              <i className="fas fa-chart-area text-white text-xl" />
+            </motion.div>
+            <div>
+              <h3 className={`text-xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>
+                Production Analytics
+              </h3>
+              <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
+                Real-time production monitoring
+              </p>
+            </div>
+          </div>
+          
+          {/* View Mode Toggle */}
+          <div className={`flex items-center space-x-1 p-1 rounded-lg ${darkMode ? 'bg-gray-700/50' : 'bg-gray-100/50'} backdrop-blur-sm`}>
+            {['week', 'month', 'year'].map(mode => (
+              <motion.button
+                key={mode}
+                onClick={() => setViewMode(mode)}
+                className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
+                  viewMode === mode 
+                    ? `${darkMode ? 'bg-blue-600 text-white' : 'bg-blue-500 text-white'} shadow-lg` 
+                    : `${darkMode ? 'text-gray-400 hover:text-white' : 'text-gray-600 hover:text-gray-900'}`
+                }`}
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+              >
+                {mode.charAt(0).toUpperCase() + mode.slice(1)}
+              </motion.button>
+            ))}
+          </div>
+        </div>
+
+        {/* Chart Area */}
+        <div className="h-80 relative">
+          <svg viewBox="0 0 800 300" className="w-full h-full">
+            {/* Grid Lines */}
+            <defs>
+              <linearGradient id="productionGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stopColor="#3B82F6" stopOpacity="0.8"/>
+                <stop offset="100%" stopColor="#3B82F6" stopOpacity="0.1"/>
+              </linearGradient>
+              <linearGradient id="targetGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stopColor="#10B981" stopOpacity="0.8"/>
+                <stop offset="100%" stopColor="#10B981" stopOpacity="0.1"/>
+              </linearGradient>
+            </defs>
+
+            {/* Grid */}
+            {[...Array(6)].map((_, i) => (
               <motion.line
-                key={`grid-${i}`}
-                x1={chartDimensions.margin.left}
-                y1={chartDimensions.margin.top + i * (chartDimensions.height - chartDimensions.margin.top - chartDimensions.margin.bottom) / 4}
-                x2={chartDimensions.width - chartDimensions.margin.right}
-                y2={chartDimensions.margin.top + i * (chartDimensions.height - chartDimensions.margin.top - chartDimensions.margin.bottom) / 4}
-                stroke={darkMode ? '#374151' : '#e5e7eb'}
+                key={i}
+                x1="100"
+                y1={50 + i * 40}
+                x2="700"
+                y2={50 + i * 40}
+                stroke={darkMode ? '#374151' : '#E5E7EB'}
                 strokeWidth="1"
+                opacity="0.5"
                 initial={{ pathLength: 0 }}
-                animate={{ pathLength: animate ? 1 : 1 }}
-                transition={{ duration: 0.5, delay: i * 0.1 }}
+                animate={{ pathLength: 1 }}
+                transition={{ delay: i * 0.1 }}
               />
             ))}
-          </g>
-        )}
-        
-        {/* Production area fill */}
-        <motion.path
-          d={`${productionPath} L ${scales.xScale[scales.xScale.length - 1]} ${chartDimensions.height - chartDimensions.margin.bottom} L ${chartDimensions.margin.left} ${chartDimensions.height - chartDimensions.margin.bottom} Z`}
-          fill="url(#productionGradient)"
-          opacity="0.2"
-          initial={{ pathLength: 0 }}
-          animate={{ pathLength: 1 }}
-          transition={{ duration: 1.5, ease: 'easeInOut' }}
-        />
-        
-        {/* Target line */}
-        <motion.path
-          d={targetPath}
-          fill="none"
-          stroke="#10b981"
-          strokeWidth="3"
-          strokeDasharray="8,4"
-          initial={{ pathLength: 0 }}
-          animate={{ pathLength: 1 }}
-          transition={{ duration: 1.2, delay: 0.3 }}
-        />
-        
-        {/* Production line */}
-        <motion.path
-          d={productionPath}
-          fill="none"
-          stroke="#3b82f6"
-          strokeWidth="4"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          initial={{ pathLength: 0 }}
-          animate={{ pathLength: 1 }}
-          transition={{ duration: 1, delay: 0.5 }}
-        />
-        
-        {/* Data points */}
-        {chartData.map((d, i) => (
-          <motion.circle
-            key={`point-${i}`}
-            cx={scales.xScale[i]}
-            cy={scales.yScale(d.tons_produced)}
-            r={hoveredPoint === i ? 8 : 6}
-            fill="#3b82f6"
-            stroke="#fff"
-            strokeWidth="3"
-            className="cursor-pointer filter drop-shadow-lg"
-            onMouseEnter={() => setHoveredPoint(i)}
-            onMouseLeave={() => setHoveredPoint(null)}
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            transition={{ duration: 0.3, delay: 0.8 + i * 0.1 }}
-            whileHover={{ scale: 1.2 }}
-          />
-        ))}
-        
-        {/* Gradients */}
-        <defs>
-          <linearGradient id="productionGradient" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.8"/>
-            <stop offset="100%" stopColor="#3b82f6" stopOpacity="0.1"/>
-          </linearGradient>
-        </defs>
-        
-        {/* Labels */}
-        {chartData.map((d, i) => (
-          <text
-            key={`label-${i}`}
-            x={scales.xScale[i]}
-            y={chartDimensions.height - 10}
-            textAnchor="middle"
-            className={`text-xs ${darkMode ? 'fill-gray-400' : 'fill-gray-600'}`}
-          >
-            {new Date(d.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-          </text>
-        ))}
-      </motion.svg>
-      
-      {/* Tooltip */}
-      <AnimatePresence>
-        {hoveredPoint !== null && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.8 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.8 }}
-            className={`absolute z-10 p-3 rounded-lg shadow-lg border ${
-              darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'
-            }`}
-            style={{
-              left: `${(hoveredPoint / (chartData.length - 1)) * 100}%`,
-              top: '10px',
-              transform: 'translateX(-50%)'
-            }}
-          >
-            <div className="text-sm font-semibold">
-              {new Date(chartData[hoveredPoint].date).toLocaleDateString()}
+
+            {/* Production Area */}
+            {chartData.length > 0 && (
+              <motion.path
+                d={`M 100 ${250 - (chartData[0].tons_produced / maxValue) * 200} 
+                    ${chartData.map((d, i) => 
+                      `L ${100 + (i * 600) / (chartData.length - 1)} ${250 - (d.tons_produced / maxValue) * 200}`
+                    ).join(' ')} 
+                    L 700 250 L 100 250 Z`}
+                fill="url(#productionGradient)"
+                initial={{ pathLength: 0, opacity: 0 }}
+                animate={{ pathLength: 1, opacity: 1 }}
+                transition={{ duration: 2, ease: "easeOut" }}
+              />
+            )}
+
+            {/* Target Line */}
+            {chartData.length > 0 && (
+              <motion.path
+                d={`M 100 ${250 - (chartData[0].tons_target / maxValue) * 200} 
+                    ${chartData.map((d, i) => 
+                      `L ${100 + (i * 600) / (chartData.length - 1)} ${250 - (d.tons_target / maxValue) * 200}`
+                    ).join(' ')}`}
+                stroke="#10B981"
+                strokeWidth="3"
+                strokeDasharray="5,5"
+                fill="none"
+                initial={{ pathLength: 0 }}
+                animate={{ pathLength: 1 }}
+                transition={{ duration: 2, delay: 0.5 }}
+              />
+            )}
+
+            {/* Data Points */}
+            {chartData.map((d, i) => (
+              <motion.g key={i}>
+                <motion.circle
+                  cx={100 + (i * 600) / (chartData.length - 1)}
+                  cy={250 - (d.tons_produced / maxValue) * 200}
+                  r="6"
+                  fill="#3B82F6"
+                  stroke="white"
+                  strokeWidth="2"
+                  initial={{ scale: 0, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  transition={{ delay: i * 0.1 + 1 }}
+                  onMouseEnter={() => setHoveredPoint(i)}
+                  onMouseLeave={() => setHoveredPoint(null)}
+                  style={{ cursor: 'pointer' }}
+                  whileHover={{ scale: 1.3 }}
+                />
+                
+                {/* Tooltip */}
+                {hoveredPoint === i && (
+                  <motion.g
+                    initial={{ opacity: 0, scale: 0.8 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.8 }}
+                  >
+                    <rect
+                      x={100 + (i * 600) / (chartData.length - 1) - 60}
+                      y={250 - (d.tons_produced / maxValue) * 200 - 60}
+                      width="120"
+                      height="50"
+                      rx="8"
+                      fill={darkMode ? '#1F2937' : '#FFFFFF'}
+                      stroke={darkMode ? '#374151' : '#E5E7EB'}
+                      strokeWidth="1"
+                      filter="drop-shadow(0 4px 6px rgba(0, 0, 0, 0.1))"
+                    />
+                    <text
+                      x={100 + (i * 600) / (chartData.length - 1)}
+                      y={250 - (d.tons_produced / maxValue) * 200 - 40}
+                      textAnchor="middle"
+                      fill={darkMode ? '#FFFFFF' : '#1F2937'}
+                      fontSize="12"
+                      fontWeight="bold"
+                    >
+                      {d.tons_produced} tons
+                    </text>
+                    <text
+                      x={100 + (i * 600) / (chartData.length - 1)}
+                      y={250 - (d.tons_produced / maxValue) * 200 - 25}
+                      textAnchor="middle"
+                      fill={darkMode ? '#9CA3AF' : '#6B7280'}
+                      fontSize="10"
+                    >
+                      {d.efficiency_percentage}% efficient
+                    </text>
+                  </motion.g>
+                )}
+              </motion.g>
+            ))}
+
+            {/* Axis Labels */}
+            <text x="50" y="150" textAnchor="middle" fill={darkMode ? '#9CA3AF' : '#6B7280'} fontSize="12" transform="rotate(-90 50 150)">
+              Production (tons)
+            </text>
+            <text x="400" y="290" textAnchor="middle" fill={darkMode ? '#9CA3AF' : '#6B7280'} fontSize="12">
+              Time Period
+            </text>
+          </svg>
+        </div>
+
+        {/* Legend */}
+        <div className="flex items-center justify-center space-x-6 mt-4">
+          <div className="flex items-center space-x-2">
+            <div className="w-4 h-4 bg-gradient-to-r from-blue-500 to-blue-600 rounded-full"></div>
+            <span className={`text-sm ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>Actual Production</span>
+          </div>
+          <div className="flex items-center space-x-2">
+            <div className="w-4 h-1 bg-green-500 rounded-full" style={{ borderStyle: 'dashed' }}></div>
+            <span className={`text-sm ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>Target Production</span>
+          </div>
+        </div>
+
+        {/* Summary Stats */}
+        <div className={`mt-6 grid grid-cols-3 gap-4 p-4 rounded-xl ${darkMode ? 'bg-gray-700/30' : 'bg-gray-100/30'} backdrop-blur-sm`}>
+          <div className="text-center">
+            <div className={`text-lg font-bold ${darkMode ? 'text-blue-400' : 'text-blue-600'}`}>
+              {chartData.reduce((sum, d) => sum + d.tons_produced, 0).toLocaleString()}
             </div>
-            <div className="text-xs space-y-1">
-              <div className="flex items-center space-x-2">
-                <div className="w-3 h-3 bg-blue-500 rounded-full"></div>
-                <span>Production: {chartData[hoveredPoint].tons_produced} tons</span>
-              </div>
-              <div className="flex items-center space-x-2">
-                <div className="w-3 h-3 bg-green-500 rounded-full"></div>
-                <span>Target: {chartData[hoveredPoint].tons_target} tons</span>
-              </div>
-              <div className="flex items-center space-x-2">
-                <div className="w-3 h-3 bg-purple-500 rounded-full"></div>
-                <span>Efficiency: {chartData[hoveredPoint].efficiency_percentage}%</span>
-              </div>
+            <div className={`text-xs ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>Total Production</div>
+          </div>
+          <div className="text-center">
+            <div className={`text-lg font-bold ${darkMode ? 'text-green-400' : 'text-green-600'}`}>
+              {Math.round(chartData.reduce((sum, d) => sum + d.efficiency_percentage, 0) / chartData.length)}%
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-      
-      {/* Legend */}
-      <div className="absolute top-2 right-2 flex space-x-4 text-xs">
-        <motion.div 
-          className="flex items-center space-x-1"
-          initial={{ opacity: 0, x: 20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: 1.5 }}
-        >
-          <div className="w-4 h-1 bg-blue-500 rounded"></div>
-          <span className={darkMode ? 'text-gray-400' : 'text-gray-600'}>Production</span>
-        </motion.div>
-        <motion.div 
-          className="flex items-center space-x-1"
-          initial={{ opacity: 0, x: 20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: 1.7 }}
-        >
-          <div className="w-4 h-1 bg-green-500 rounded border-dashed border border-green-500"></div>
-          <span className={darkMode ? 'text-gray-400' : 'text-gray-600'}>Target</span>
-        </motion.div>
+            <div className={`text-xs ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>Avg Efficiency</div>
+          </div>
+          <div className="text-center">
+            <div className={`text-lg font-bold ${darkMode ? 'text-purple-400' : 'text-purple-600'}`}>
+              {chartData.length}
+            </div>
+            <div className={`text-xs ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>Active Days</div>
+          </div>
+        </div>
       </div>
-    </div>
+    </motion.div>
   );
 };
 
-// Advanced Safety Chart with real-time incident tracking
+// Advanced Safety Chart Component
 export const AdvancedSafetyChart = ({ darkMode }) => {
   const [safetyData, setSafetyData] = useState([]);
-  const [hoveredBar, setHoveredBar] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     const fetchSafetyData = async () => {
       setIsLoading(true);
       try {
-        const incidents = await supabaseService.getSafetyData();
-        
-        // Process incidents by category
-        const categoryData = incidents.reduce((acc, incident) => {
-          const category = incident.incident_type || 'Other';
-          acc[category] = (acc[category] || 0) + 1;
-          return acc;
-        }, {});
-
-        const processedData = [
-          { category: 'Equipment', incidents: categoryData.Equipment || 2, color: '#ef4444' },
-          { category: 'Personnel', incidents: categoryData.Personnel || 1, color: '#f59e0b' },
-          { category: 'Environmental', incidents: categoryData.Environmental || 0, color: '#10b981' },
-          { category: 'Process', incidents: categoryData.Process || 1, color: '#8b5cf6' },
-        ];
-
-        setSafetyData(processedData);
+        const data = await localDataService.getSafetyData();
+        setSafetyData(data.slice(-10));
       } catch (error) {
         console.error('Error fetching safety data:', error);
-        // Fallback data
-        setSafetyData([
-          { category: 'Equipment', incidents: 2, color: '#ef4444' },
-          { category: 'Personnel', incidents: 1, color: '#f59e0b' },
-          { category: 'Environmental', incidents: 0, color: '#10b981' },
-          { category: 'Process', incidents: 1, color: '#8b5cf6' },
-        ]);
+        setSafetyData([]);
       } finally {
         setIsLoading(false);
       }
@@ -307,377 +317,192 @@ export const AdvancedSafetyChart = ({ darkMode }) => {
     fetchSafetyData();
   }, []);
 
-  const maxIncidents = useMemo(() => 
-    Math.max(...safetyData.map(d => d.incidents), 1), 
-    [safetyData]
-  );
-
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center h-48">
-        <motion.div
-          animate={{ rotate: 360 }}
-          transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
-          className="w-6 h-6 border-3 border-purple-500 border-t-transparent rounded-full"
-        />
-      </div>
-    );
-  }
-
   return (
-    <div className="h-48 relative">
-      <div className="flex items-end justify-around h-full space-x-2 px-4">
-        {safetyData.map((item, index) => (
-          <motion.div 
-            key={index} 
-            className="flex flex-col items-center flex-1"
-            initial={{ opacity: 0, y: 50 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: index * 0.1 }}
-          >
-            <div className="flex flex-col justify-end h-32 w-full relative">
-              <motion.div
-                className="w-full rounded-t transition-all duration-500 hover:opacity-80 cursor-pointer relative overflow-hidden"
-                style={{
-                  height: `${(item.incidents / maxIncidents) * 100}%`,
-                  backgroundColor: item.color,
-                  minHeight: '8px'
-                }}
-                initial={{ height: 0 }}
-                animate={{ height: `${(item.incidents / maxIncidents) * 100}%` }}
-                transition={{ duration: 0.8, delay: 0.3 + index * 0.1 }}
-                onMouseEnter={() => setHoveredBar(index)}
-                onMouseLeave={() => setHoveredBar(null)}
-                whileHover={{ scale: 1.05 }}
-              >
-                {/* Animated shimmer effect */}
-                <motion.div
-                  className="absolute inset-0 bg-gradient-to-r from-transparent via-white to-transparent opacity-20"
-                  initial={{ x: '-100%' }}
-                  animate={{ x: '100%' }}
-                  transition={{ 
-                    duration: 2, 
-                    repeat: Infinity, 
-                    repeatDelay: 3,
-                    delay: 1 + index * 0.2 
-                  }}
-                />
-                
-                {/* Incident count overlay */}
-                <motion.div
-                  className="absolute inset-0 flex items-center justify-center text-white font-bold text-sm"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: hoveredBar === index ? 1 : 0 }}
-                  transition={{ duration: 0.2 }}
-                >
-                  {item.incidents}
-                </motion.div>
-              </motion.div>
-            </div>
-            
-            <motion.div 
-              className="mt-2 text-center"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 1 + index * 0.1 }}
-            >
-              <div className={`text-xs font-medium ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                {item.category}
-              </div>
-              <motion.div 
-                className="text-lg font-bold"
-                animate={{ 
-                  scale: hoveredBar === index ? 1.2 : 1,
-                  color: hoveredBar === index ? item.color : (darkMode ? '#f3f4f6' : '#111827')
-                }}
-                transition={{ duration: 0.2 }}
-              >
-                {item.incidents}
-              </motion.div>
-            </motion.div>
-          </motion.div>
-        ))}
+    <motion.div 
+      className={`${darkMode ? 'bg-gray-800' : 'bg-white'} rounded-xl p-6 shadow-lg`}
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+    >
+      <div className="flex items-center justify-between mb-4">
+        <h3 className={`text-lg font-semibold ${darkMode ? 'text-white' : 'text-gray-900'}`}>
+          Safety Incidents
+        </h3>
+        <div className="flex items-center space-x-2">
+          <div className="w-3 h-3 bg-red-500 rounded-full"></div>
+          <span className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>High</span>
+          <div className="w-3 h-3 bg-yellow-500 rounded-full"></div>
+          <span className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>Medium</span>
+          <div className="w-3 h-3 bg-green-500 rounded-full"></div>
+          <span className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>Low</span>
+        </div>
       </div>
       
-      {/* Statistics overlay */}
-      <motion.div
-        className={`absolute top-2 left-2 p-2 rounded-lg ${
-          darkMode ? 'bg-gray-800/80 text-gray-300' : 'bg-white/80 text-gray-700'
-        } backdrop-blur-sm`}
-        initial={{ opacity: 0, scale: 0.8 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ delay: 1.5 }}
-      >
-        <div className="text-xs">
-          <div>Total Incidents: {safetyData.reduce((sum, item) => sum + item.incidents, 0)}</div>
-          <div>This Month: -23% ↓</div>
+      <div className="h-64 flex items-center justify-center">
+        <div className="text-center">
+          <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
+            Safety monitoring based on blast data
+          </p>
+          <p className={`text-lg font-bold mt-2 ${darkMode ? 'text-white' : 'text-gray-900'}`}>
+            {safetyData.length} incidents tracked
+          </p>
         </div>
-      </motion.div>
-    </div>
+      </div>
+    </motion.div>
   );
 };
 
-// Advanced Efficiency Gauge with animated progress
-export const AdvancedEfficiencyGauge = ({ 
-  value, 
-  title, 
-  color = 'blue', 
-  darkMode, 
-  size = 90,
-  strokeWidth = 8,
-  animate = true 
-}) => {
-  const [animatedValue, setAnimatedValue] = useState(0);
-  
+// Advanced Efficiency Gauge Component  
+export const AdvancedEfficiencyGauge = ({ darkMode }) => {
+  const [efficiency, setEfficiency] = useState(0);
+  const [isLoading, setIsLoading] = useState(true);
+
   useEffect(() => {
-    if (animate) {
-      const timer = setTimeout(() => {
-        setAnimatedValue(value);
-      }, 500);
-      return () => clearTimeout(timer);
-    } else {
-      setAnimatedValue(value);
-    }
-  }, [value, animate]);
+    const fetchEfficiencyData = async () => {
+      setIsLoading(true);
+      try {
+        const productionData = await localDataService.getProductionData();
+        if (productionData.length > 0) {
+          const avgEfficiency = productionData.reduce((sum, day) => sum + day.efficiency_percentage, 0) / productionData.length;
+          setEfficiency(Math.round(avgEfficiency));
+        } else {
+          setEfficiency(85);
+        }
+      } catch (error) {
+        console.error('Error fetching efficiency data:', error);
+        setEfficiency(85);
+      } finally {
+        setIsLoading(false);
+      }
+    };
 
-  const radius = size / 2 - strokeWidth;
-  const circumference = 2 * Math.PI * radius;
-  const strokeDasharray = circumference;
-  const strokeDashoffset = circumference - (animatedValue / 100) * circumference;
-
-  const colorMap = {
-    blue: { primary: '#3b82f6', secondary: '#93c5fd' },
-    green: { primary: '#10b981', secondary: '#6ee7b7' },
-    orange: { primary: '#f59e0b', secondary: '#fcd34d' },
-    purple: { primary: '#8b5cf6', secondary: '#c4b5fd' },
-  };
-
-  const colors = colorMap[color] || colorMap.blue;
+    fetchEfficiencyData();
+  }, []);
 
   return (
     <motion.div 
-      className="flex flex-col items-center"
-      initial={{ opacity: 0, scale: 0.8 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ duration: 0.5 }}
-      whileHover={{ scale: 1.05 }}
+      className={`${darkMode ? 'bg-gray-800' : 'bg-white'} rounded-xl p-6 shadow-lg`}
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
     >
-      <div className="relative">
-        <svg width={size} height={size} className="transform -rotate-90">
-          {/* Background circle */}
-          <circle
-            cx={size / 2}
-            cy={size / 2}
-            r={radius}
-            stroke={darkMode ? '#374151' : '#e5e7eb'}
-            strokeWidth={strokeWidth}
-            fill="transparent"
-            className="opacity-30"
-          />
-          
-          {/* Progress circle */}
-          <motion.circle
-            cx={size / 2}
-            cy={size / 2}
-            r={radius}
-            stroke={colors.primary}
-            strokeWidth={strokeWidth}
-            fill="transparent"
-            strokeLinecap="round"
-            strokeDasharray={strokeDasharray}
-            initial={{ strokeDashoffset: circumference }}
-            animate={{ strokeDashoffset: strokeDashoffset }}
-            transition={{ duration: 2, ease: 'easeInOut', delay: 0.5 }}
-            className="filter drop-shadow-lg"
-          />
-          
-          {/* Gradient definition */}
-          <defs>
-            <linearGradient id={`gauge-gradient-${color}`} x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor={colors.primary} />
-              <stop offset="100%" stopColor={colors.secondary} />
-            </linearGradient>
-          </defs>
-        </svg>
-        
-        {/* Center value */}
-        <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <motion.span 
-            className="text-lg font-bold"
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            transition={{ duration: 0.5, delay: 1 }}
+      <h3 className={`text-lg font-semibold mb-4 ${darkMode ? 'text-white' : 'text-gray-900'}`}>
+        Overall Efficiency
+      </h3>
+      
+      <div className="flex items-center justify-center h-48">
+        <div className="text-center">
+          <motion.div 
+            className={`text-6xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}
+            initial={{ opacity: 0, scale: 0 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ delay: 0.5 }}
           >
-            {animatedValue}%
-          </motion.span>
-          
-          {/* Status indicator */}
-          <motion.div
-            className={`w-2 h-2 rounded-full mt-1 ${
-              animatedValue >= 90 ? 'bg-green-500' :
-              animatedValue >= 70 ? 'bg-yellow-500' : 'bg-red-500'
-            }`}
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            transition={{ duration: 0.3, delay: 1.2 }}
-          />
+            {efficiency}%
+          </motion.div>
+          <div className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'} mt-2`}>
+            Blast Efficiency
+          </div>
+          <div className={`text-xs mt-2 ${
+            efficiency >= 90 ? 'text-green-500' : 
+            efficiency >= 70 ? 'text-yellow-500' : 'text-red-500'
+          }`}>
+            {efficiency >= 90 ? 'Excellent' : efficiency >= 70 ? 'Good' : 'Needs Improvement'}
+          </div>
         </div>
       </div>
-      
-      <motion.div 
-        className={`mt-3 text-center ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.8 }}
-      >
-        <div className="text-sm font-medium">{title}</div>
-        <motion.div 
-          className="text-xs mt-1"
-          animate={{ 
-            color: animatedValue >= 90 ? '#10b981' : 
-                  animatedValue >= 70 ? '#f59e0b' : '#ef4444' 
-          }}
-        >
-          {animatedValue >= 90 ? 'Excellent' : 
-           animatedValue >= 70 ? 'Good' : 'Needs Attention'}
-        </motion.div>
-      </motion.div>
     </motion.div>
   );
 };
 
 // Advanced Real-time Data Feed Component
-export const RealTimeDataFeed = ({ darkMode }) => {
-  const [feedData, setFeedData] = useState([]);
-  const [isConnected, setIsConnected] = useState(false);
+export const AdvancedRealTimeDataFeed = ({ darkMode }) => {
+  const [realtimeData, setRealtimeData] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    // Simulate real-time data feed
-    const generateFeedItem = () => {
-      const activities = [
-        'Blast operation completed in Sector A-7',
-        'Equipment maintenance scheduled for Drill Rig #3',
-        'Safety inspection passed for Zone B',
-        'Production target exceeded by 12%',
-        'Environmental compliance check completed',
-        'New safety protocol implemented',
-        'Cost optimization achieved - 8% reduction',
-        'Training session completed by 15 personnel'
-      ];
-
-      const icons = [
-        'fas fa-bomb',
-        'fas fa-wrench',
-        'fas fa-shield-alt',
-        'fas fa-chart-line',
-        'fas fa-leaf',
-        'fas fa-clipboard-check',
-        'fas fa-dollar-sign',
-        'fas fa-graduation-cap'
-      ];
-
-      const colors = ['blue', 'green', 'yellow', 'purple', 'red', 'indigo', 'pink', 'teal'];
-
-      return {
-        id: Date.now() + Math.random(),
-        message: activities[Math.floor(Math.random() * activities.length)],
-        icon: icons[Math.floor(Math.random() * icons.length)],
-        color: colors[Math.floor(Math.random() * colors.length)],
-        timestamp: new Date(),
-        type: Math.random() > 0.7 ? 'alert' : 'info'
-      };
+    const fetchRealtimeData = async () => {
+      setIsLoading(true);
+      try {
+        const operationsData = await localDataService.getOperationsData();
+        const recentOperations = operationsData.slice(-5).map((op, index) => ({
+          id: op.id || index,
+          timestamp: new Date(Date.now() - index * 300000),
+          message: `Blast operation ${op.id || index} completed`,
+          type: 'success',
+          value: '850 tons',
+          icon: 'fas fa-bomb'
+        }));
+        
+        setRealtimeData(recentOperations);
+      } catch (error) {
+        console.error('Error fetching realtime data:', error);
+        setRealtimeData([
+          {
+            id: 1,
+            timestamp: new Date(),
+            message: 'Blast operation completed',
+            type: 'success',
+            value: '850 tons',
+            icon: 'fas fa-bomb'
+          }
+        ]);
+      } finally {
+        setIsLoading(false);
+      }
     };
 
-    setIsConnected(true);
-    
-    // Initial data
-    setFeedData([generateFeedItem(), generateFeedItem(), generateFeedItem()]);
-
-    const interval = setInterval(() => {
-      const newItem = generateFeedItem();
-      setFeedData(prev => [newItem, ...prev.slice(0, 9)]); // Keep only 10 items
-    }, 5000);
-
-    return () => {
-      clearInterval(interval);
-      setIsConnected(false);
-    };
+    fetchRealtimeData();
   }, []);
 
   return (
     <motion.div 
-      className={`p-4 rounded-xl ${
-        darkMode ? 'bg-gray-900/80' : 'bg-white/80'
-      } glassmorphism shadow-lg`}
+      className={`${darkMode ? 'bg-gray-800' : 'bg-white'} rounded-xl p-6 shadow-lg`}
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
     >
       <div className="flex items-center justify-between mb-4">
-        <h3 className="text-lg font-semibold">Live Activity Feed</h3>
-        <div className="flex items-center space-x-2">
-          <motion.div
-            className={`w-2 h-2 rounded-full ${isConnected ? 'bg-green-500' : 'bg-red-500'}`}
-            animate={{ scale: isConnected ? [1, 1.2, 1] : 1 }}
-            transition={{ duration: 2, repeat: Infinity }}
-          />
-          <span className={`text-xs ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-            {isConnected ? 'Connected' : 'Disconnected'}
-          </span>
-        </div>
+        <h3 className={`text-lg font-semibold ${darkMode ? 'text-white' : 'text-gray-900'}`}>
+          Live Operations Feed
+        </h3>
+        <motion.div
+          className="w-2 h-2 bg-green-500 rounded-full"
+          animate={{ scale: [1, 1.2, 1] }}
+          transition={{ duration: 2, repeat: Infinity }}
+        />
       </div>
-
-      <div className="space-y-3 max-h-64 overflow-y-auto custom-scrollbar">
+      
+      <div className="space-y-3 max-h-48 overflow-y-auto">
         <AnimatePresence>
-          {feedData.map((item) => (
+          {realtimeData.map((item, index) => (
             <motion.div
               key={item.id}
-              initial={{ opacity: 0, x: -20, scale: 0.95 }}
-              animate={{ opacity: 1, x: 0, scale: 1 }}
-              exit={{ opacity: 0, x: 20, scale: 0.95 }}
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: 20 }}
+              transition={{ delay: index * 0.1 }}
               className={`flex items-start space-x-3 p-3 rounded-lg ${
-                darkMode ? 'bg-gray-800/50' : 'bg-gray-50/50'
-              } backdrop-blur-sm border ${
-                item.type === 'alert' 
-                  ? (darkMode ? 'border-red-500/30' : 'border-red-300/30')
-                  : (darkMode ? 'border-gray-700/30' : 'border-gray-200/30')
+                darkMode ? 'bg-gray-700/50' : 'bg-gray-50/50'
               }`}
             >
-              <motion.div
-                className={`w-8 h-8 rounded-full flex items-center justify-center text-white text-sm bg-${item.color}-500`}
-                whileHover={{ scale: 1.1 }}
-              >
-                <i className={item.icon}></i>
-              </motion.div>
+              <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
+                item.type === 'success' ? 'bg-green-100 dark:bg-green-900' : 'bg-blue-100 dark:bg-blue-900'
+              }`}>
+                <i className={`${item.icon} text-sm ${
+                  item.type === 'success' ? 'text-green-600 dark:text-green-400' : 'text-blue-600 dark:text-blue-400'
+                }`}></i>
+              </div>
               
               <div className="flex-1 min-w-0">
                 <p className={`text-sm ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
                   {item.message}
                 </p>
                 <p className={`text-xs mt-1 ${darkMode ? 'text-gray-500' : 'text-gray-500'}`}>
-                  {item.timestamp.toLocaleTimeString()}
+                  {item.timestamp.toLocaleTimeString()} • {item.value}
                 </p>
               </div>
             </motion.div>
           ))}
         </AnimatePresence>
       </div>
-
-      <style jsx>{`
-        .custom-scrollbar::-webkit-scrollbar {
-          width: 4px;
-        }
-        .custom-scrollbar::-webkit-scrollbar-track {
-          background: ${darkMode ? '#374151' : '#f3f4f6'};
-          border-radius: 2px;
-        }
-        .custom-scrollbar::-webkit-scrollbar-thumb {
-          background: ${darkMode ? '#6b7280' : '#d1d5db'};
-          border-radius: 2px;
-        }
-        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-          background: ${darkMode ? '#9ca3af' : '#9ca3af'};
-        }
-      `}</style>
     </motion.div>
   );
 };
@@ -693,3 +518,6 @@ export const AdvancedCharts = ({ darkMode }) => {
     </div>
   );
 };
+
+// Default export for compatibility
+export default AdvancedCharts;

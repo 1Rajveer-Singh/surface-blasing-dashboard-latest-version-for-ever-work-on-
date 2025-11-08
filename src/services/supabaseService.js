@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 
 // Supabase configuration with your credentials
 const SUPABASE_URL = 'https://jmxdvfkxvfugnzbqmdaq.supabase.co';
-const SUPABASE_ANON_KEY = process.env.REACT_APP_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpteGR2Zmt4dmZ1Z256YnFtZGFxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3MzgyNTQ4NzUsImV4cCI6MjA1MzgzMDg3NX0.oT8DajiY';
+const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpteGR2Zmt4dmZ1Z256YnFtZGFxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3MzgyNTQ4NzUsImV4cCI6MjA1MzgzMDg3NX0.oT8DajiYLxUG6xOJ7zvZi_HJKp0KLF2-2-l_LjQ6S3w';
 
 class SupabaseService {
   constructor() {
